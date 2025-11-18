@@ -1,0 +1,101 @@
+version: '3.8'
+
+services:
+  # Bdd sql
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: laravel
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_PASSWORD: laravel
+      MYSQL_USER: laravel
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - laravel_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 1 service PHP
+  php1:
+    build:
+      context: ./php
+      dockerfile: Dockerfile
+    container_name: php1_service
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./app1:/var/www/html
+    environment:
+      DB_HOST: mysql
+      DB_DATABASE: laravel
+      DB_USERNAME: laravel
+      DB_PASSWORD: laravel
+    networks:
+      - laravel_network
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # 2 service PHP
+  php2:
+    build:
+      context: ./php
+      dockerfile: Dockerfile
+    container_name: php2_service
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./app2:/var/www/html
+    environment:
+      DB_HOST: mysql
+      DB_DATABASE: laravel
+      DB_USERNAME: laravel
+      DB_PASSWORD: laravel
+    networks:
+      - laravel_network
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # 1 serveur Nginx
+  nginx1:
+    image: nginx:alpine
+    container_name: nginx1_service
+    restart: unless-stopped
+    ports:
+      - "8001:80"
+    volumes:
+      - ./app1:/var/www/html
+      - ./nginx1/nginx.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - laravel_network
+    depends_on:
+      - php1
+
+  # 2 serveur Nginx
+  nginx2:
+    image: nginx:alpine
+    container_name: nginx2_service
+    restart: unless-stopped
+    ports:
+      - "8002:80"
+    volumes:
+      - ./app2:/var/www/html
+      - ./nginx2/nginx.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - laravel_network
+    depends_on:
+      - php2
+
+networks:
+  laravel_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
