@@ -50,13 +50,13 @@ try {
 if [ "\"$TABLE_EXISTS\"" = "0" ]; then
     echo "Première migration en france"
     php artisan migrate --force
-    echo "Seeding de la base de données..."
+    echo "seed bdd..."
     php artisan db:seed --force
 else
     echo "Tables déjà créées, on passe à autre chosooose"
 fi
 
-echo "Configuration des permissions en route"
+echo "Config des perm en cours"
 chown -R www-data:www-data storage bootstrap/cache
 
 echo "Démarrage de PH"
